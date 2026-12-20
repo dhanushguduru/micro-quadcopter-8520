@@ -11,7 +11,7 @@
 
 > **[Launch Live MuJoCo Simulation in Browser →](https://dhanushguduru.github.io/micro-quadcopter-8520/)** (runs client-side via MuJoCo WebAssembly, deployed automatically by GitHub Actions)
 
-Open-source **74.9 g** brushed micro quadcopter (`8520` motors, `55 mm` 2-blade propellers, `XIAO ESP32-S3` + `MPU6050` flight stack) featuring a lightweight PLA ducted frame (`DroneFrame`), full **CalculiX FEM** and **OpenFOAM CFD** validation, and a live **MuJoCo Studio** flight simulation.
+Open-source **74.5 g** brushed micro quadcopter (`8520` motors, `55 mm` 2-blade propellers, `XIAO ESP32-S3` + `MPU6050` flight stack) featuring a lightweight PLA ducted frame (`DroneFrame`), full **CalculiX FEM** and **OpenFOAM CFD** validation, and a live **MuJoCo Studio** flight simulation.
 
 ![MuJoCo Flight Keyframes](simulation/mujoco/flight_keyframes.png)
 
@@ -66,7 +66,7 @@ Open-source **74.9 g** brushed micro quadcopter (`8520` motors, `55 mm` 2-blade 
 │   └── 3mf/DroneFrame.3mf
 ├── docs/
 │   ├── ANALYSIS.md                           # Full FEM & CFD methodology and results
-│   ├── BOM.md                                # Bill of materials & 74.93 g mass budget
+│   ├── BOM.md                                # Bill of materials & 74.49 g mass budget
 │   └── PRINTING.md                           # Slicer & assembly guide
 ├── simulation/mujoco/
 │   ├── build_and_simulate.py                 # Standalone 7.5s flight mission & keyframe renderer

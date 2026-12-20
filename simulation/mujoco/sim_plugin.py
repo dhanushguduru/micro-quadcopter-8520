@@ -151,7 +151,7 @@ class SimPlugin(plugin.SimPlugin):
         # Visual meshes (Fusion 360 PLA DroneFrame + KiCad FC_PCB_ESP32S3 + battery + wiring + motors)
         drone.add_geom(name="frame_vis", type=mujoco.mjtGeom.mjGEOM_MESH, meshname="drone_frame", rgba=[0.18, 0.20, 0.25, 1.0], contype=0, conaffinity=0, mass=0.02169)
         drone.add_geom(name="battery_vis", type=mujoco.mjtGeom.mjGEOM_MESH, meshname="fusion_battery", rgba=[0.15, 0.38, 0.85, 1.0], contype=0, conaffinity=0, mass=0.01400)
-        drone.add_geom(name="wiring_vis", type=mujoco.mjtGeom.mjGEOM_MESH, meshname="fusion_wiring", rgba=[0.85, 0.20, 0.20, 1.0], contype=0, conaffinity=0, mass=0.00244)
+        drone.add_geom(name="wiring_vis", type=mujoco.mjtGeom.mjGEOM_MESH, meshname="fusion_wiring", rgba=[0.85, 0.20, 0.20, 1.0], contype=0, conaffinity=0, mass=0.00200)
         drone.add_geom(name="motors_vis", type=mujoco.mjtGeom.mjGEOM_MESH, meshname="motors", rgba=[0.78, 0.80, 0.84, 1.0], contype=0, conaffinity=0, mass=0.02080)
         drone.add_geom(name="electronics_vis", type=mujoco.mjtGeom.mjGEOM_MESH, meshname="fc_pcb", rgba=[0.12, 0.50, 0.26, 1.0], contype=0, conaffinity=0, mass=0.01400)
 
