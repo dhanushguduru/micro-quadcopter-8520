@@ -16,14 +16,6 @@ Open-source **74.9 g** brushed micro quadcopter (`8520` motors, `55 mm` 2-blade 
 | :---: | :---: |
 | ![Fusion 360 Iso](media/fusion_iso.png) | ![Fusion 360 Top](media/fusion_top.png) |
 
-| FreeCAD Optimized Frame (Iso) | FreeCAD 360° Turntable |
-| :---: | :---: |
-| ![FreeCAD Iso](media/freecad_iso.png) | ![FreeCAD 360° Turntable](media/freecad_turntable.gif) |
-
-| FreeCAD FEM: Static Thrust | FreeCAD FEM: 10G Landing | FreeCAD FEM: Modal Mode 1 |
-| :---: | :---: | :---: |
-| ![FEM Static Thrust](media/freecad_fem_thrust.png) | ![FEM 10G Impact](media/freecad_fem_impact.png) | ![FEM Modal Mode 1](media/freecad_fem_modal1.png) |
-
 | MuJoCo 7.5s Flight Mission | MuJoCo 360° Turntable |
 | :---: | :---: |
 | ![MuJoCo Flight Mission](media/mujoco_flight.gif) | ![MuJoCo 360° Turntable](media/mujoco_turntable.gif) |
