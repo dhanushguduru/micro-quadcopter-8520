@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>8520 Micro Quadcopter — Live MuJoCo Web Simulator</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, -apple-system, sans-serif; background: #0b0f19; color: #f1f5f9; overflow: hidden; }
+    #canvas-container { width: 100vw; height: 100vh; }
+    #hud {
+      position: fixed; top: 16px; left: 16px; width: 320px;
+      background: rgba(15, 23, 42, 0.88); backdrop-filter: blur(8px);
+      border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 10px;
+      padding: 14px; font-size: 13px; z-index: 10;
+    }
+    h1 { font-size: 15px; color: #38bdf8; margin-bottom: 4px; }
+    .sub { font-size: 11px; color: #94a3b8; margin-bottom: 10px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+    button {
+      background: #1e293b; color: #e2e8f0; border: 1px solid #334155;
+      border-radius: 6px; padding: 7px 8px; cursor: pointer; font-size: 12px; font-weight: 600;
+      transition: all 0.15s;
+    }
+    button:hover { background: #334155; border-color: #38bdf8; }
+    button.active { background: #0284c7; border-color: #38bdf8; color: #fff; }
+    .telemetry { font-family: ui-monospace, monospace; font-size: 11.5px; line-height: 1.55; color: #cbd5e1; border-top: 1px solid #334155; padding-top: 8px; }
+    #status { color: #facc15; margin-bottom: 6px; font-weight: 600; }
+    a.repo-link { display: inline-block; margin-top: 8px; color: #38bdf8; font-size: 11px; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div id="canvas-container"></div>
+  <div id="hud">
+    <h1>8520 Micro Quadcopter (MuJoCo WASM)</h1>
+    <div class="sub">74.9 g PLA • XIAO ESP32-S3 • OpenFOAM CFD Drag</div>
+    <div id="status">Loading MuJoCo WebAssembly...</div>
+    <div class="grid">
+      <button data-mode="hover" class="active">Hover (1.0m)</button>
+      <button data-mode="cruise">Cruise (+1.5m)</button>
+      <button data-mode="figure8">Figure-8</button>
+      <button data-mode="square">Square Patrol</button>
+      <button data-mode="wind_gust">Wind Gust</button>
+      <button data-mode="drop_recovery">Drop Recovery</button>
+      <button data-mode="land">Land</button>
+      <button id="btn-reset">Reset</button>
+    </div>
+    <div class="telemetry" id="telem">Initializing physics...</div>
+    <a class="repo-link" href="https://github.com/dhanushguduru/micro-quadcopter-8520" target="_blank">GitHub Repository →</a>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { STLLoader } from 'three/addons/loaders/STLLoader.js';
+    import loadMujoco from 'https://cdn.jsdelivr.net/npm/mujoco-js@0.0.7/dist/mujoco_wasm.js';
+
+    const statusEl = document.getElementById('status');
+    const telemEl = document.getElementById('telem');
+    let mode = 'hover';
+
+    document.querySelectorAll('button[data-mode]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('button[data-mode]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        mode = btn.dataset.mode;
+        if (mode === 'drop_recovery') resetDrone([0, 0, 1.5]);
+      });
+    });
+
+    // Three.js Scene
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0b0f19);
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.01, 50);
+    camera.position.set(0.42, 0.32, 0.42);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.set(0, 0.4, 0);
+    controls.enableDamping = true;
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.7));
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1.4);
+    dirLight.position.set(2, 4, 2);
+    dirLight.castShadow = true;
+    scene.add(dirLight);
+
+    const grid = new THREE.GridHelper(10, 40, 0x38bdf8, 0x1e293b);
+    scene.add(grid);
+
+    // Waypoint pads (Three.js Y-up -> MuJoCo Z-up)
+    const addPad = (x, z, color) => {
+      const m = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.07, 0.07, 0.002, 24),
+        new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.45 })
+      );
+      m.position.set(x, 0.001, -z);
+      scene.add(m);
+    };
+    addPad(0, 0, 0x22c55e);
+    addPad(1.5, 0, 0x3b82f6);
+    addPad(1.0, 0, 0xfacc15);
+    addPad(1.0, 1.0, 0xfacc15);
+    addPad(0, 1.0, 0xfacc15);
+
+    // Load MuJoCo WASM + model files
+    const mujoco = await loadMujoco();
+    mujoco.FS.mkdir('/working');
+    mujoco.FS.mkdir('/working/meshes');
+
+    const meshFiles = [
+      'drone_frame.stl', 'fusion_battery.stl', 'fusion_wiring.stl',
+      'motors.stl', 'electronics.stl',
+      'prop_ccw_tr.stl', 'prop_cw_tl.stl', 'prop_ccw_bl.stl', 'prop_cw_br.stl'
+    ];
+    const xmlText = await (await fetch('./simulation/mujoco/drone_model.xml')).text();
+    mujoco.FS.writeFile('/working/drone_model.xml', xmlText);
+
+    const stlLoader = new STLLoader();
+    const stlGeoms = {};
+    await Promise.all(meshFiles.map(async (f) => {
+      const buf = new Uint8Array(await (await fetch(`./simulation/mujoco/meshes/${f}`)).arrayBuffer());
+      mujoco.FS.writeFile(`/working/meshes/${f}`, buf);
+      const geom = stlLoader.parse(buf.buffer);
+      geom.scale(0.001, 0.001, 0.001);
+      stlGeoms[f] = geom;
+    }));
+
+    const model = mujoco.MjModel.loadFromXML('/working/drone_model.xml');
+    const data = new mujoco.MjData(model);
+    mujoco.mj_forward(model, data);
+
+    // Build Three.js visual drone group (MuJoCo Z-up -> Three.js Y-up via -90 deg X rotation)
+    const droneGroup = new THREE.Group();
+    const droneInner = new THREE.Group();
+    droneInner.rotation.x = -Math.PI / 2;
+    droneGroup.add(droneInner);
+    scene.add(droneGroup);
+
+    const addPart = (file, color) => {
+      const m = new THREE.Mesh(stlGeoms[file], new THREE.MeshStandardMaterial({ color, roughness: 0.45, metalness: 0.15 }));
+      m.castShadow = true;
+      droneInner.add(m);
+    };
+    addPart('drone_frame.stl', 0x2d3440);
+    addPart('fusion_battery.stl', 0x2563eb);
+    addPart('fusion_wiring.stl', 0xdc2626);
+    addPart('motors.stl', 0xcbd5e1);
+    addPart('electronics.stl', 0x16a34a);
+
+    const propConfigs = [
+      { file: 'prop_cw_br.stl',  pos: [ 0.03255, -0.03255, 0.02459], dir: -1 },
+      { file: 'prop_ccw_tr.stl', pos: [ 0.03255,  0.03255, 0.02459], dir:  1 },
+      { file: 'prop_cw_tl.stl',  pos: [-0.03255,  0.03255, 0.02459], dir: -1 },
+      { file: 'prop_ccw_bl.stl', pos: [-0.03255, -0.03255, 0.02459], dir:  1 },
+    ];
+    const propMeshes = propConfigs.map(pc => {
+      const m = new THREE.Mesh(stlGeoms[pc.file], new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.35 }));
+      m.position.set(...pc.pos);
+      droneInner.add(m);
+      return { mesh: m, dir: pc.dir };
+    });
+
+    const totalMass = Array.from(model.body_mass).reduce((a, b) => a + b, 0);
+    const AIR_DENSITY = 1.204, CDA = 0.00289, DW_EFF = 0.957, MAX_THR = 0.45;
+    let xInt = 0, yInt = 0, zInt = 0;
+
+    function resetDrone(pos = [0, 0, 0.001]) {
+      mujoco.mj_resetData(model, data);
+      data.qpos[0] = pos[0]; data.qpos[1] = pos[1]; data.qpos[2] = pos[2];
+      data.qpos[3] = 1; data.qpos[4] = 0; data.qpos[5] = 0; data.qpos[6] = 0;
+      xInt = yInt = zInt = 0;
+      mujoco.mj_forward(model, data);
+    }
+    document.getElementById('btn-reset').addEventListener('click', () => resetDrone([0, 0, mode === 'drop_recovery' ? 1.5 : 0.001]));
+
+    function quatToEuler(w, x, y, z) {
+      const roll = Math.atan2(2 * (w * x + y * z), 1 - 2 * (x * x + y * y));
+      const sinp = 2 * (w * y - z * x);
+      const pitch = Math.abs(sinp) >= 1 ? Math.sign(sinp) * Math.PI / 2 : Math.asin(sinp);
+      const yaw = Math.atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z));
+      return [roll, pitch, yaw];
+    }
+
+    const SQUARE_WPS = [[0,0,1],[1,0,1],[1,1,1],[0,1,1]];
+    statusEl.textContent = 'Running live in browser (500 Hz WASM)';
+    statusEl.style.color = '#4ade80';
+
+    function stepPhysics() {
+      const dt = model.opt.timestep;
+      const t = data.time;
+      const px = data.qpos[0], py = data.qpos[1], pz = data.qpos[2];
+      const vx = data.qvel[0], vy = data.qvel[1], vz = data.qvel[2];
+      const wx = data.qvel[3], wy = data.qvel[4], wz = data.qvel[5];
+      const [roll, pitch, yaw] = quatToEuler(data.qpos[3], data.qpos[4], data.qpos[5], data.qpos[6]);
+
+      // CFD drag + optional wind gust
+      const windY = (mode === 'wind_gust' && (t % 8.0) >= 2.0 && (t % 8.0) <= 4.5) ? 5.5 : 0.0;
+      const rvx = vx, rvy = vy - windY, rvz = vz;
+      const rspd = Math.hypot(rvx, rvy, rvz);
+      const dragCoeff = -0.5 * AIR_DENSITY * CDA * rspd;
+      const fxDrag = dragCoeff * rvx, fyDrag = dragCoeff * rvy, fzDrag = dragCoeff * rvz;
+      data.xfrc_applied[6] = fxDrag; data.xfrc_applied[7] = fyDrag; data.xfrc_applied[8] = fzDrag;
+
+      if (mode === 'drop_recovery' && t < 0.40) {
+        for (let i = 0; i < 4; i++) data.ctrl[i] = 0;
+        mujoco.mj_step(model, data);
+        return { px, py, pz, spd: Math.hypot(vx, vy, vz), roll, pitch, yaw, dragMn: Math.hypot(fxDrag, fyDrag, fzDrag) * 1000, thr: [0,0,0,0] };
+      }
+
+      let tx = 0, ty = 0, tz = 1.0;
+      if (mode === 'cruise') { tx = 1.5; }
+      else if (mode === 'figure8') { const w = 0.85; tx = 0.85 * Math.sin(w * t); ty = 0.45 * Math.sin(2 * w * t); }
+      else if (mode === 'square') { const wp = SQUARE_WPS[Math.floor(t / 2.5) % 4]; tx = wp[0]; ty = wp[1]; tz = wp[2]; }
+      else if (mode === 'land') { tx = px; ty = py; tz = 0.0; }
+
+      const ex = tx - px, ey = ty - py, ez = tz - pz;
+      xInt = Math.max(-1.0, Math.min(1.0, xInt + ex * dt));
+      yInt = Math.max(-1.0, Math.min(1.0, yInt + ey * dt));
+      zInt = Math.max(-0.3, Math.min(0.3, zInt + ez * dt));
+
+      const tiltCos = Math.max(0.5, Math.cos(roll) * Math.cos(pitch));
+      const fzCmd = Math.max(0, Math.min(4 * MAX_THR * DW_EFF, totalMass * (9.81 + 12 * ez + 3 * zInt - 5.5 * vz) / tiltCos));
+      const tBase = (fzCmd / DW_EFF) / 4.0;
+
+      const axDes = 0.45 * ex + 0.12 * xInt - 0.35 * vx;
+      const ayDes = 0.45 * ey + 0.12 * yInt - 0.35 * vy;
+      const cy = Math.cos(yaw), sy = Math.sin(yaw);
+      const pitchDes = Math.max(-0.24, Math.min(0.24, cy * axDes + sy * ayDes));
+      const rollDes  = Math.max(-0.24, Math.min(0.24, -(-sy * axDes + cy * ayDes)));
+
+      const tRoll  = 0.015 * (rollDes - roll) - 0.0030 * wx;
+      const tPitch = 0.015 * (pitchDes - pitch) - 0.0030 * wy;
+      const tYaw   = 0.012 * (0.0 - yaw) - 0.0025 * wz;
+
+      const raw = [
+        tBase - tRoll - tPitch - tYaw,
+        tBase + tRoll - tPitch + tYaw,
+        tBase + tRoll + tPitch - tYaw,
+        tBase - tRoll + tPitch + tYaw,
+      ];
+      const thr = raw.map(u => Math.max(0, Math.min(MAX_THR, u)));
+      for (let i = 0; i < 4; i++) {
+        data.ctrl[i] = thr[i] * DW_EFF;
+        data.ctrl[4 + i] = propMeshes[i].dir * (10 + 50 * thr[i]);
+      }
+      mujoco.mj_step(model, data);
+      return { px, py, pz, spd: Math.hypot(vx, vy, vz), roll, pitch, yaw, dragMn: Math.hypot(fxDrag, fyDrag, fzDrag) * 1000, thr };
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      let st;
+      for (let k = 0; k < 8; k++) st = stepPhysics();
+
+      // Sync Three.js drone pose (MuJoCo Z-up -> Three.js Y-up: (x, z, -y))
+      droneGroup.position.set(data.qpos[0], data.qpos[2], -data.qpos[1]);
+      const q = new THREE.Quaternion(data.qpos[4], data.qpos[6], -data.qpos[5], data.qpos[3]);
+      droneGroup.quaternion.copy(q);
+      propMeshes.forEach((p, idx) => { p.mesh.rotation.z += p.dir * 0.65; });
+
+      controls.target.lerp(droneGroup.position, 0.08);
+      controls.update();
+      renderer.render(scene, camera);
+
+      const r2d = 180 / Math.PI;
+      telemEl.innerHTML =
+        `t=${data.time.toFixed(2)}s | Mode: <b>${mode.toUpperCase()}</b><br>` +
+        `Pos: (${st.px.toFixed(2)}, ${st.py.toFixed(2)}, ${st.pz.toFixed(2)}) m | v=${st.spd.toFixed(2)} m/s<br>` +
+        `R/P/Y: (${(st.roll*r2d).toFixed(1)}, ${(st.pitch*r2d).toFixed(1)}, ${(st.yaw*r2d).toFixed(1)})°<br>` +
+        `CFD Drag: ${st.dragMn.toFixed(2)} mN<br>` +
+        `Motors: ${st.thr.map(v => v.toFixed(3)).join(' / ')} N`;
+    }
+    animate();
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>

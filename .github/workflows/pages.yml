@@ -1,0 +1,41 @@
+name: Deploy MuJoCo Browser Simulator to GitHub Pages
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Assemble GitHub Pages site
+        run: |
+          mkdir -p _site/simulation/mujoco/meshes
+          cp web/index.html _site/index.html
+          cp simulation/mujoco/drone_model.xml _site/simulation/mujoco/drone_model.xml
+          cp simulation/mujoco/meshes/*.stl _site/simulation/mujoco/meshes/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -7,6 +7,9 @@
 [![CAD](https://img.shields.io/badge/CAD-Fusion%20360%20%7C%20FreeCAD-0696D7.svg)](cad/)
 [![FEM & CFD](https://img.shields.io/badge/CAE-CalculiX%20%7C%20OpenFOAM-green.svg)](docs/ANALYSIS.md)
 [![CI](https://github.com/dhanushguduru/micro-quadcopter-8520/actions/workflows/ci.yml/badge.svg)](https://github.com/dhanushguduru/micro-quadcopter-8520/actions/workflows/ci.yml)
+[![Live MuJoCo Web Sim](https://img.shields.io/badge/Launch-MuJoCo%20Browser%20Sim-38bdf8?logo=webgl)](https://dhanushguduru.github.io/micro-quadcopter-8520/)
+
+> **[Launch Live MuJoCo Simulation in Browser →](https://dhanushguduru.github.io/micro-quadcopter-8520/)** (runs client-side via MuJoCo WebAssembly, deployed automatically by GitHub Actions)
 
 Open-source **74.9 g** brushed micro quadcopter (`8520` motors, `55 mm` 2-blade propellers, `XIAO ESP32-S3` + `MPU6050` flight stack) featuring a lightweight PLA ducted frame (`DroneFrame`), full **CalculiX FEM** and **OpenFOAM CFD** validation, and a live **MuJoCo Studio** flight simulation.
 
