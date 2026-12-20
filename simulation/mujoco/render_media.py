@@ -1,8 +1,7 @@
-"""Render high-res hover PNG, 360-deg turntable MP4, and 7.5s flight mission MP4."""
+"""Render MP4 videos and animated GIFs for all MuJoCo drone scenarios."""
 
 from __future__ import annotations
 
-import math
 from pathlib import Path
 import types
 import av
@@ -18,14 +17,15 @@ MEDIA_DIR = REPO_DIR / "media"
 MEDIA_DIR.mkdir(parents=True, exist_ok=True)
 
 
-def write_mp4(frames: list[np.ndarray], out_path: Path, fps: int = 30) -> None:
+def write_mp4_and_gif(frames: list[np.ndarray], stem: str, fps: int = 30) -> None:
+    mp4_path = MEDIA_DIR / f"{stem}.mp4"
     h, w, _ = frames[0].shape
-    container = av.open(str(out_path), mode="w")
+    container = av.open(str(mp4_path), mode="w")
     stream = container.add_stream("libx264", rate=fps)
-    stream.width = w
-    stream.height = h
-    stream.pix_fmt = "yuv420p"
-    stream.options = {"crf": "20", "preset": "fast"}
+    stream.cctx.width = w
+    stream.cctx.height = h
+    stream.cctx.pix_fmt = "yuv420p"
+    stream.cctx.options = {"crf": "22", "preset": "fast"}
     for rgb in frames:
         frame = av.VideoFrame.from_ndarray(rgb, format="rgb24")
         for pkt in stream.encode(frame):
@@ -33,69 +33,49 @@ def write_mp4(frames: list[np.ndarray], out_path: Path, fps: int = 30) -> None:
     for pkt in stream.encode():
         container.mux(pkt)
     container.close()
-    print(f"Saved video: {out_path} ({len(frames)} frames, {out_path.stat().st_size} bytes)")
+
+    gif_path = MEDIA_DIR / f"{stem}.gif"
+    gif_imgs = [
+        Image.fromarray(f).resize((480, 360), Image.Resampling.LANCZOS).convert("P", palette=Image.Palette.ADAPTIVE, colors=128)
+        for f in frames[::2]
+    ]
+    gif_imgs[0].save(gif_path, save_all=True, append_images=gif_imgs[1:], duration=67, loop=0, optimize=True)
+    print(f"Saved {stem}: MP4={mp4_path.stat().st_size} B, GIF={gif_path.stat().st_size} B ({len(gif_imgs)} gif frames)")
 
 
-def main() -> None:
+def render_scenario(mode: str, duration: float, start_pos: list[float], cam_dist: float, cam_az: float, cam_el: float, stem: str) -> None:
     sp = sim_plugin.SimPlugin()
-    spec = sp.build_spec()
-    spec.visual.global_.offwidth = 1280
-    spec.visual.global_.offheight = 720
-    model = spec.compile()
+    sp.mode = mode
+    model = sp.build_spec(start_pos=start_pos).compile()
     data = mujoco.MjData(model)
     mujoco.mj_forward(model, data)
 
-    # 1. 360-deg Turntable MP4 (4s @ 30fps = 120 frames)
-    renderer_tt = mujoco.Renderer(model, height=480, width=640)
-    cam_tt = mujoco.MjvCamera()
-    cam_tt.type = mujoco.mjtCamera.mjCAMERA_TRACKING
-    cam_tt.trackbodyid = model.body("drone_base").id
-    cam_tt.distance = 0.24
-    cam_tt.elevation = -24
-    tt_frames = []
-    for i in range(120):
-        cam_tt.azimuth = (i * 3.0) % 360.0
-        renderer_tt.update_scene(data, camera=cam_tt)
-        tt_frames.append(renderer_tt.render().copy())
-    write_mp4(tt_frames, MEDIA_DIR / "mujoco_turntable.mp4", fps=30)
-
-    # 2. 7.5s Flight Mission MP4 (30 fps -> render every 16 or 17 physics steps at dt=0.002s -> 15 steps = 33.3ms)
-    mujoco.mj_resetData(model, data)
-    mujoco.mj_forward(model, data)
-    sp.mode = "mission"
-    sp.z_int = sp.x_int = sp.y_int = 0.0
     ev = types.SimpleNamespace(model=model, data=data)
+    renderer = mujoco.Renderer(model, height=480, width=640)
+    cam = mujoco.MjvCamera()
+    cam.type = mujoco.mjtCamera.mjCAMERA_TRACKING
+    cam.trackbodyid = model.body("drone_base").id
+    cam.distance = cam_dist
+    cam.azimuth = cam_az
+    cam.elevation = cam_el
 
-    renderer_fl = mujoco.Renderer(model, height=480, width=640)
-    cam_fl = mujoco.MjvCamera()
-    cam_fl.type = mujoco.mjtCamera.mjCAMERA_TRACKING
-    cam_fl.trackbodyid = model.body("drone_base").id
-    cam_fl.distance = 0.48
-    cam_fl.azimuth = 135
-    cam_fl.elevation = -22
-
-    fl_frames = []
-    hover_saved = False
-    for step in range(3750):  # 7.5 s at dt=0.002
+    steps = int(duration / model.opt.timestep)
+    frames: list[np.ndarray] = []
+    for step in range(steps):
         sp.on_pre_step(ev)
         mujoco.mj_step(model, data)
-        if step % 16 == 0:  # ~31.25 fps -> 30 fps playback
-            renderer_fl.update_scene(data, camera=cam_fl)
-            fl_frames.append(renderer_fl.render().copy())
-        if not hover_saved and data.time >= 2.0:
-            r_hd = mujoco.Renderer(model, height=720, width=1280)
-            cam_hd = mujoco.MjvCamera()
-            cam_hd.type = mujoco.mjtCamera.mjCAMERA_TRACKING
-            cam_hd.trackbodyid = model.body("drone_base").id
-            cam_hd.distance = 0.28
-            cam_hd.azimuth = 135
-            cam_hd.elevation = -20
-            r_hd.update_scene(data, camera=cam_hd)
-            Image.fromarray(r_hd.render()).save(MEDIA_DIR / "mujoco_hover.png")
-            print("Saved mujoco_hover.png")
-            hover_saved = True
+        if step % 16 == 0:
+            renderer.update_scene(data, camera=cam)
+            frames.append(renderer.render().copy())
 
-    write_mp4(fl_frames, MEDIA_DIR / "mujoco_flight.mp4", fps=30)
+    write_mp4_and_gif(frames, stem, fps=30)
+
+
+def main() -> None:
+    render_scenario("figure8", 9.0, [0.0, 0.0, 0.001], 0.65, 135, -28, "mujoco_figure8")
+    render_scenario("square", 10.0, [0.0, 0.0, 0.001], 0.70, 135, -30, "mujoco_square")
+    render_scenario("wind_gust", 7.0, [0.0, 0.0, 0.001], 0.48, 120, -20, "mujoco_wind_gust")
+    render_scenario("drop_recovery", 4.5, [0.0, 0.0, 1.50], 0.55, 135, -18, "mujoco_drop_recovery")
 
 
 if __name__ == "__main__":

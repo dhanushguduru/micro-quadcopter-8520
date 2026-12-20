@@ -17,6 +17,7 @@ class ViewerPlugin(plugin.ViewerPlugin):
     target_z: float = 1.0
     enable_cfd_drag: bool = True
     enable_downwash_loss: bool = True
+    wind_speed_y: float = 0.0
     telemetry: user_messages.DroneTelemetry = user_messages.DroneTelemetry()
     window_open: bool = True
 
@@ -33,6 +34,7 @@ class ViewerPlugin(plugin.ViewerPlugin):
                 target_z=self.target_z,
                 enable_cfd_drag=self.enable_cfd_drag,
                 enable_downwash_loss=self.enable_downwash_loss,
+                wind_speed_y=self.wind_speed_y,
             )
         )
 
@@ -48,34 +50,36 @@ class ViewerPlugin(plugin.ViewerPlugin):
             if not expanded:
                 return
 
-            imgui.TextUnformatted("Flight Mode:")
-            for label, mode_key in [
-                ("Hover", "hover"),
-                ("Cruise (+1.5m)", "cruise"),
-                ("Orbit", "orbit"),
-                ("Auto Mission", "mission"),
-                ("Land", "land"),
-                ("Motors Off", "idle"),
-            ]:
+            imgui.TextUnformatted("Flight Mode / Mission:")
+            buttons = [
+                ("Hover", "hover", True),
+                ("Cruise (+1.5m)", "cruise", True),
+                ("Orbit", "orbit", False),
+                ("Figure-8", "figure8", True),
+                ("Square Patrol", "square", True),
+                ("Wind Gust", "wind_gust", False),
+                ("Auto Mission", "mission", True),
+                ("Land", "land", True),
+                ("Motors Off", "idle", False),
+            ]
+            for label, mode_key, sameline in buttons:
                 if imgui.Button(label):
                     self.mode = mode_key
                     self._send()
-                if mode_key not in ("orbit", "idle"):
+                if sameline:
                     imgui.SameLine()
 
             if imgui.Button("Reset Drone"):
                 self.viewer.send_to_sim(messages.ResetEvent())
 
             imgui.Separator()
-            changed = False
             c1, self.target_z = imgui.SliderFloat("Target Altitude (m)", self.target_z, 0.2, 2.5)
             c2, self.target_x = imgui.SliderFloat("Target X (m)", self.target_x, -2.0, 2.0)
             c3, self.target_y = imgui.SliderFloat("Target Y (m)", self.target_y, -2.0, 2.0)
-            c4, self.enable_cfd_drag = imgui.Checkbox("CFD Aerodynamic Drag (CdA=0.00289)", self.enable_cfd_drag)
-            c5, self.enable_downwash_loss = imgui.Checkbox("CFD Hover Downwash Loss (4.3%)", self.enable_downwash_loss)
-            if c1 or c2 or c3 or c4 or c5:
-                changed = True
-            if changed:
+            c4, self.wind_speed_y = imgui.SliderFloat("Crosswind Y (m/s)", self.wind_speed_y, -8.0, 8.0)
+            c5, self.enable_cfd_drag = imgui.Checkbox("CFD Aerodynamic Drag (CdA=0.00289)", self.enable_cfd_drag)
+            c6, self.enable_downwash_loss = imgui.Checkbox("CFD Hover Downwash Loss (4.3%)", self.enable_downwash_loss)
+            if c1 or c2 or c3 or c4 or c5 or c6:
                 self._send()
 
             imgui.Separator()

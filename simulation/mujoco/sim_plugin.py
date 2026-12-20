@@ -1,8 +1,8 @@
 """Simulation-side MuJoCo Studio plugin for the 8520 Micro Quadcopter.
 
 Uses:
-- Fusion 360 optimized assembly (`droneframe_optimized_assy`):
-  fusion_drone_frame_opt.stl (17.35 cm^3 = 21.51 g PLA), fusion_battery.stl, fusion_wiring.stl
+- Fusion 360 optimized PLA assembly (`droneframe_optimized_assy`):
+  fusion_drone_frame_opt.stl (17.495 cm^3 = 21.69 g PLA), fusion_battery.stl, fusion_wiring.stl
 - FreeCAD component meshes: motors.stl, electronics.stl, 4x prop_*.stl
 - OpenFOAM CFD parameters: CdA = 0.00289 m^2, 4.3% hover downwash loss
 """
@@ -33,6 +33,13 @@ MOTORS = [
     {"name": "rr", "pos": [-0.03255, -0.03255, 0.02459], "mesh": "prop_ccw_bl", "dir": +1},
 ]
 
+SQUARE_WAYPOINTS = [
+    np.array([0.0, 0.0, 1.0]),
+    np.array([1.0, 0.0, 1.0]),
+    np.array([1.0, 1.0, 1.0]),
+    np.array([0.0, 1.0, 1.0]),
+]
+
 
 def _quat_to_euler(q: np.ndarray) -> tuple[float, float, float]:
     w, x, y, z = q
@@ -52,6 +59,7 @@ class SimPlugin(plugin.SimPlugin):
     target_z: float = 1.0
     enable_cfd_drag: bool = True
     enable_downwash_loss: bool = True
+    wind_speed_y: float = 0.0
 
     z_int: float = 0.0
     x_int: float = 0.0
@@ -60,11 +68,11 @@ class SimPlugin(plugin.SimPlugin):
     last_thrusts: tuple[float, float, float, float] = (0.0, 0.0, 0.0, 0.0)
     spec: mujoco.MjSpec | None = None
 
-    def build_spec(self) -> mujoco.MjSpec:
+    def build_spec(self, start_pos: list[float] | None = None, relative_meshdir: bool = False) -> mujoco.MjSpec:
         spec = mujoco.MjSpec()
         spec.modelname = "micro_quadcopter_8520"
         spec.compiler.degree = False
-        spec.compiler.meshdir = str(MESH_DIR)
+        spec.compiler.meshdir = "meshes" if relative_meshdir else str(MESH_DIR)
 
         spec.option.timestep = 0.002
         spec.option.gravity = [0.0, 0.0, -9.81]
@@ -74,6 +82,8 @@ class SimPlugin(plugin.SimPlugin):
         spec.visual.headlight.ambient = [0.35, 0.35, 0.35]
         spec.visual.global_.azimuth = 135
         spec.visual.global_.elevation = -22
+        spec.visual.global_.offwidth = 1280
+        spec.visual.global_.offheight = 720
 
         spec.add_texture(
             type=mujoco.mjtTexture.mjTEXTURE_SKYBOX,
@@ -119,22 +129,23 @@ class SimPlugin(plugin.SimPlugin):
             condim=3,
             friction=[0.8, 0.01, 0.001],
         )
-        spec.worldbody.add_site(
-            name="home_pad",
-            pos=[0.0, 0.0, 0.001],
-            size=[0.08, 0.08, 0.001],
-            type=mujoco.mjtGeom.mjGEOM_CYLINDER,
-            rgba=[0.2, 0.8, 0.3, 0.4],
-        )
-        spec.worldbody.add_site(
-            name="cruise_pad",
-            pos=[1.5, 0.0, 0.001],
-            size=[0.08, 0.08, 0.001],
-            type=mujoco.mjtGeom.mjGEOM_CYLINDER,
-            rgba=[0.2, 0.5, 0.95, 0.4],
-        )
+        # Waypoint markers on floor
+        for wp_name, wp_pos, wp_rgba in [
+            ("home_pad", [0.0, 0.0, 0.001], [0.2, 0.85, 0.35, 0.45]),
+            ("cruise_pad", [1.5, 0.0, 0.001], [0.2, 0.55, 0.95, 0.45]),
+            ("wp_1_0", [1.0, 0.0, 0.001], [0.95, 0.75, 0.15, 0.35]),
+            ("wp_1_1", [1.0, 1.0, 0.001], [0.95, 0.75, 0.15, 0.35]),
+            ("wp_0_1", [0.0, 1.0, 0.001], [0.95, 0.75, 0.15, 0.35]),
+        ]:
+            spec.worldbody.add_site(
+                name=wp_name,
+                pos=wp_pos,
+                size=[0.07, 0.07, 0.001],
+                type=mujoco.mjtGeom.mjGEOM_CYLINDER,
+                rgba=wp_rgba,
+            )
 
-        drone = spec.worldbody.add_body(name="drone_base", pos=[0.0, 0.0, 0.001])
+        drone = spec.worldbody.add_body(name="drone_base", pos=start_pos or [0.0, 0.0, 0.001])
         drone.add_freejoint(name="root_free")
 
         # Visual meshes (Fusion 360 PLA DroneFrame_Optimized + battery + wiring + FreeCAD motors & electronics)
@@ -144,7 +155,6 @@ class SimPlugin(plugin.SimPlugin):
         drone.add_geom(name="motors_vis", type=mujoco.mjtGeom.mjGEOM_MESH, meshname="motors", rgba=[0.78, 0.80, 0.84, 1.0], contype=0, conaffinity=0, mass=0.02080)
         drone.add_geom(name="electronics_vis", type=mujoco.mjtGeom.mjGEOM_MESH, meshname="electronics", rgba=[0.12, 0.50, 0.26, 1.0], contype=0, conaffinity=0, mass=0.01400)
 
-        # Clean primitive collision proxies for the 4 landing pods
         for m in MOTORS:
             drone.add_geom(
                 name=f"col_pod_{m['name']}",
@@ -182,7 +192,6 @@ class SimPlugin(plugin.SimPlugin):
                 ctrllimited=True,
                 ctrlrange=[0.0, MAX_THRUST_PER_MOTOR],
             )
-            # Velocity-regulated visual spin actuator (kv=1e-4 -> tracks target rad/s smoothly)
             spec.add_actuator(
                 name=f"prop_spin_{m['name']}",
                 target=f"spin_{m['name']}",
@@ -230,6 +239,7 @@ class SimPlugin(plugin.SimPlugin):
         self.target_z = snapshot.target_z
         self.enable_cfd_drag = snapshot.enable_cfd_drag
         self.enable_downwash_loss = snapshot.enable_downwash_loss
+        self.wind_speed_y = snapshot.wind_speed_y
 
     @messages.handler
     def on_pre_step(self, event: messages.PreStepEvent) -> None:
@@ -245,16 +255,22 @@ class SimPlugin(plugin.SimPlugin):
         roll, pitch, yaw = _quat_to_euler(quat)
         gyro = data.sensor("imu_gyro").data.copy()
 
-        # OpenFOAM CFD quadratic drag
-        speed = float(np.linalg.norm(vel))
+        # Relative airspeed (including lateral wind gust)
+        wind_vec = np.array([0.0, self.wind_speed_y, 0.0])
+        if self.mode == "wind_gust" and 2.0 <= (t % 8.0) <= 4.5:
+            wind_vec = np.array([0.0, 5.5, 0.0])
+
+        rel_vel = vel - wind_vec
+        rel_speed = float(np.linalg.norm(rel_vel))
         if self.enable_cfd_drag:
-            drag_force = -0.5 * AIR_DENSITY * CDA_DRAG * speed * vel
+            drag_force = -0.5 * AIR_DENSITY * CDA_DRAG * rel_speed * rel_vel
         else:
             drag_force = np.zeros(3)
         data.xfrc_applied[model.body("drone_base").id, :3] = drag_force
         self.last_drag_mn = float(np.linalg.norm(drag_force)) * 1000.0
 
-        if self.mode == "idle":
+        # Free-fall phase for drop_recovery or idle
+        if self.mode == "idle" or (self.mode == "drop_recovery" and t < 0.40):
             for m in MOTORS:
                 data.actuator(f"motor_{m['name']}").ctrl[0] = 0.0
                 data.actuator(f"prop_spin_{m['name']}").ctrl[0] = 0.0
@@ -265,8 +281,15 @@ class SimPlugin(plugin.SimPlugin):
         if self.mode == "cruise":
             target = np.array([1.5, 0.0, self.target_z])
         elif self.mode == "orbit":
-            ang = 0.8 * t
+            ang = 0.9 * t
             target = np.array([0.75 * math.cos(ang), 0.75 * math.sin(ang), self.target_z])
+        elif self.mode == "figure8":
+            w = 0.85
+            target = np.array([0.85 * math.sin(w * t), 0.45 * math.sin(2.0 * w * t), self.target_z])
+        elif self.mode == "square":
+            idx = int((t // 2.5) % len(SQUARE_WAYPOINTS))
+            target = SQUARE_WAYPOINTS[idx].copy()
+            target[2] = self.target_z
         elif self.mode == "land":
             target = np.array([pos[0], pos[1], 0.0])
         elif self.mode == "mission":
@@ -279,7 +302,7 @@ class SimPlugin(plugin.SimPlugin):
             else:
                 alpha = min(1.0, (cyc - 5.5) / 1.8)
                 target = np.array([1.5, 0.0, max(0.0, 1.0 * (1.0 - alpha))])
-        else:  # "hover"
+        else:  # "hover", "wind_gust", "drop_recovery"
             target = np.array([self.target_x, self.target_y, self.target_z])
 
         pos_err = target - pos
@@ -292,21 +315,19 @@ class SimPlugin(plugin.SimPlugin):
         fz_cmd = float(np.clip(fz_cmd, 0.0, 4 * MAX_THRUST_PER_MOTOR * dw_eff))
         thrust_base = (fz_cmd / dw_eff) / 4.0
 
-        # World-frame desired acceleration -> body-frame tilt (pitch_des, roll_des)
         ax_des = 0.45 * pos_err[0] + 0.12 * self.x_int - 0.35 * vel[0]
         ay_des = 0.45 * pos_err[1] + 0.12 * self.y_int - 0.35 * vel[1]
         cy, sy = math.cos(yaw), math.sin(yaw)
         ax_body = cy * ax_des + sy * ay_des
         ay_body = -sy * ax_des + cy * ay_des
 
-        pitch_des = float(np.clip(ax_body, -0.22, 0.22))
-        roll_des = float(np.clip(-ay_body, -0.22, 0.22))
+        pitch_des = float(np.clip(ax_body, -0.24, 0.24))
+        roll_des = float(np.clip(-ay_body, -0.24, 0.24))
 
         tau_roll = 0.015 * (roll_des - roll) - 0.0030 * gyro[0]
         tau_pitch = 0.015 * (pitch_des - pitch) - 0.0030 * gyro[1]
         tau_yaw = 0.012 * (0.0 - yaw) - 0.0025 * gyro[2]
 
-        # fr/rl have dir=-1 (-Z torque), fl/rr have dir=+1 (+Z torque)
         u_fr = thrust_base - tau_roll - tau_pitch - tau_yaw
         u_fl = thrust_base + tau_roll - tau_pitch + tau_yaw
         u_rl = thrust_base + tau_roll + tau_pitch - tau_yaw
@@ -314,7 +335,6 @@ class SimPlugin(plugin.SimPlugin):
 
         thrusts = [float(np.clip(u, 0.0, MAX_THRUST_PER_MOTOR)) for u in (u_fr, u_fl, u_rl, u_rr)]
         for m, thr in zip(MOTORS, thrusts):
-            # Apply effective thrust (accounting for CFD downwash loss)
             data.actuator(f"motor_{m['name']}").ctrl[0] = thr * dw_eff
             data.actuator(f"prop_spin_{m['name']}").ctrl[0] = m["dir"] * (10.0 + 50.0 * thr)
         self.last_thrusts = tuple(thrusts)  # type: ignore[assignment]

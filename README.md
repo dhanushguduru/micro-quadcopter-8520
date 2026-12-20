@@ -28,9 +28,17 @@ Open-source **74.9 g** brushed micro quadcopter (`8520` motors, `55 mm` 2-blade 
 | :---: | :---: |
 | ![MuJoCo Flight Mission](media/mujoco_flight.gif) | ![MuJoCo 360° Turntable](media/mujoco_turntable.gif) |
 
+| Figure-8 Aerobatic Flight (`9.0s`) | 4-Waypoint Square Patrol (`10.0s`) |
+| :---: | :---: |
+| ![Figure-8 Flight](media/mujoco_figure8.gif) | ![Square Patrol](media/mujoco_square.gif) |
+
+| Crosswind Gust Rejection (`5.5 m/s` gust) | Mid-Air Drop & Recovery (`1.5m` drop) |
+| :---: | :---: |
+| ![Wind Gust Rejection](media/mujoco_wind_gust.gif) | ![Drop Recovery](media/mujoco_drop_recovery.gif) |
+
 | MuJoCo Hover Render (1280×720) | Full-Res MP4 Videos |
 | :---: | :--- |
-| ![MuJoCo Hover](media/mujoco_hover.png) | - [MuJoCo 7.5s Flight Mission (MP4)](media/mujoco_flight.mp4)<br>- [MuJoCo 360° Turntable Showcase (MP4)](media/mujoco_turntable.mp4) |
+| ![MuJoCo Hover](media/mujoco_hover.png) | - [Flight Mission (MP4)](media/mujoco_flight.mp4)<br>- [Figure-8 Flight (MP4)](media/mujoco_figure8.mp4)<br>- [Square Patrol (MP4)](media/mujoco_square.mp4)<br>- [Wind Gust Rejection (MP4)](media/mujoco_wind_gust.mp4)<br>- [Drop & Recovery (MP4)](media/mujoco_drop_recovery.mp4)<br>- [360° Turntable Showcase (MP4)](media/mujoco_turntable.mp4) |
 
 ---
 
@@ -85,8 +93,11 @@ git clone https://github.com/dhanushguduru/micro-quadcopter-8520.git
 cd micro-quadcopter-8520
 pip install -r requirements.txt
 
-# Run standalone 7.5s takeoff -> hover -> cruise -> landing simulation
-python simulation/mujoco/build_and_simulate.py
+# Run all 6 MuJoCo scenarios (hover, mission, figure8, square, wind_gust, drop_recovery)
+python simulation/mujoco/build_and_simulate.py --scenario all
+
+# Or run a single scenario
+python simulation/mujoco/build_and_simulate.py --scenario figure8
 ```
 
 ### Interactive MuJoCo Studio Mode
