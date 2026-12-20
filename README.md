@@ -20,9 +20,13 @@ Open-source **74.9 g** brushed micro quadcopter (`8520` motors, `55 mm` 2-blade 
 | :---: | :---: |
 | ![FreeCAD Iso](media/freecad_iso.png) | ![FreeCAD Top](media/freecad_top.png) |
 
-| MuJoCo Hover Render (1280×720) | Videos |
+| MuJoCo 7.5s Flight Mission | MuJoCo 360° Turntable |
+| :---: | :---: |
+| ![MuJoCo Flight Mission](media/mujoco_flight.gif) | ![MuJoCo 360° Turntable](media/mujoco_turntable.gif) |
+
+| MuJoCo Hover Render (1280×720) | Full-Res MP4 Videos |
 | :---: | :--- |
-| ![MuJoCo Hover](media/mujoco_hover.png) | - [MuJoCo 7.5s Flight Mission Video (MP4)](media/mujoco_flight.mp4)<br>- [MuJoCo 360° Turntable Showcase (MP4)](media/mujoco_turntable.mp4) |
+| ![MuJoCo Hover](media/mujoco_hover.png) | - [MuJoCo 7.5s Flight Mission (MP4)](media/mujoco_flight.mp4)<br>- [MuJoCo 360° Turntable Showcase (MP4)](media/mujoco_turntable.mp4) |
 
 ---
 
