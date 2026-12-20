@@ -12,7 +12,7 @@
     <texture type="skybox" colorspace="auto" builtin="gradient" rgb1="0.18 0.25 0.35" rgb2="0.04 0.06 0.09" width="512" height="3072"/>
     <texture type="2d" colorspace="auto" name="grid_tex" builtin="checker" mark="edge" rgb1="0.18 0.22 0.28" rgb2="0.12 0.15 0.2" markrgb="0.4 0.45 0.5" width="512" height="512"/>
     <material name="floor_mat" texture="grid_tex" texrepeat="10 10" texuniform="true" reflectance="0.15"/>
-    <mesh name="fusion_drone_frame_opt" content_type="model/stl" file="fusion_drone_frame_opt.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="drone_frame" content_type="model/stl" file="drone_frame.stl" scale="0.001 0.001 0.001"/>
     <mesh name="fusion_battery" content_type="model/stl" file="fusion_battery.stl" scale="0.001 0.001 0.001"/>
     <mesh name="fusion_wiring" content_type="model/stl" file="fusion_wiring.stl" scale="0.001 0.001 0.001"/>
     <mesh name="motors" content_type="model/stl" file="motors.stl" scale="0.001 0.001 0.001"/>
@@ -33,7 +33,7 @@
     <light pos="1.5 -1.5 3" dir="-0.348155 0.348155 -0.870388" diffuse="0.85 0.85 0.85"/>
     <body name="drone_base" pos="0 0 0.001">
       <joint name="root_free" type="free"/>
-      <geom name="frame_vis" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" rgba="0.18 0.2 0.25 1" mass="0.02169" mesh="fusion_drone_frame_opt"/>
+      <geom name="frame_vis" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" rgba="0.18 0.2 0.25 1" mass="0.02169" mesh="drone_frame"/>
       <geom name="battery_vis" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" rgba="0.15 0.38 0.85 1" mass="0.014" mesh="fusion_battery"/>
       <geom name="wiring_vis" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" rgba="0.85 0.2 0.2 1" mass="0.00244" mesh="fusion_wiring"/>
       <geom name="motors_vis" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" rgba="0.78 0.8 0.84 1" mass="0.0208" mesh="motors"/>

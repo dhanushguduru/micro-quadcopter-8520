@@ -1,6 +1,6 @@
 # 3D Printing & Assembly Guide
 
-## Recommended Slicer Settings (`DroneFrame_Optimized.3mf` / `.stl`)
+## Recommended Slicer Settings (`DroneFrame.3mf` / `.stl`)
 
 | Setting | Recommended Value | Notes |
 | :--- | :--- | :--- |

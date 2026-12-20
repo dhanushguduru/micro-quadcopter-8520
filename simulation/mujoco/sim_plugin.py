@@ -1,8 +1,8 @@
 """Simulation-side MuJoCo Studio plugin for the 8520 Micro Quadcopter.
 
 Uses:
-- Fusion 360 optimized PLA assembly (`droneframe_optimized_assy`):
-  fusion_drone_frame_opt.stl (17.495 cm^3 = 21.69 g PLA), fusion_battery.stl, fusion_wiring.stl
+- Fusion 360 PLA assembly (`droneframe_assy`):
+  drone_frame.stl (17.495 cm^3 = 21.69 g PLA), fusion_battery.stl, fusion_wiring.stl
 - FreeCAD component meshes: motors.stl, electronics.stl, 4x prop_*.stl
 - OpenFOAM CFD parameters: CdA = 0.00289 m^2, 4.3% hover downwash loss
 """
@@ -108,7 +108,7 @@ class SimPlugin(plugin.SimPlugin):
         floor_mat.textures[mujoco.mjtTextureRole.mjTEXROLE_RGB] = "grid_tex"
 
         for fname in [
-            "fusion_drone_frame_opt.stl",
+            "drone_frame.stl",
             "fusion_battery.stl",
             "fusion_wiring.stl",
             "motors.stl",
@@ -148,8 +148,8 @@ class SimPlugin(plugin.SimPlugin):
         drone = spec.worldbody.add_body(name="drone_base", pos=start_pos or [0.0, 0.0, 0.001])
         drone.add_freejoint(name="root_free")
 
-        # Visual meshes (Fusion 360 PLA DroneFrame_Optimized + battery + wiring + FreeCAD motors & electronics)
-        drone.add_geom(name="frame_vis", type=mujoco.mjtGeom.mjGEOM_MESH, meshname="fusion_drone_frame_opt", rgba=[0.18, 0.20, 0.25, 1.0], contype=0, conaffinity=0, mass=0.02169)
+        # Visual meshes (Fusion 360 PLA DroneFrame + battery + wiring + FreeCAD motors & electronics)
+        drone.add_geom(name="frame_vis", type=mujoco.mjtGeom.mjGEOM_MESH, meshname="drone_frame", rgba=[0.18, 0.20, 0.25, 1.0], contype=0, conaffinity=0, mass=0.02169)
         drone.add_geom(name="battery_vis", type=mujoco.mjtGeom.mjGEOM_MESH, meshname="fusion_battery", rgba=[0.15, 0.38, 0.85, 1.0], contype=0, conaffinity=0, mass=0.01400)
         drone.add_geom(name="wiring_vis", type=mujoco.mjtGeom.mjGEOM_MESH, meshname="fusion_wiring", rgba=[0.85, 0.20, 0.20, 1.0], contype=0, conaffinity=0, mass=0.00244)
         drone.add_geom(name="motors_vis", type=mujoco.mjtGeom.mjGEOM_MESH, meshname="motors", rgba=[0.78, 0.80, 0.84, 1.0], contype=0, conaffinity=0, mass=0.02080)

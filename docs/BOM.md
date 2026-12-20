@@ -4,7 +4,7 @@ Estimated **All-Up Weight (AUW)**: **`74.93 g`** (with 100% solid PLA frame) or 
 
 | Component | Qty | Specs / Dimensions | Material | Unit Mass (g) | Total Mass (g) |
 | :--- | :---: | :--- | :--- | :---: | :---: |
-| **`DroneFrame_Optimized`** | 1 | `124.43 × 124.43 × 29.00 mm`, `17.495 cm³` | PLA (`1.24 g/cm³`) | 21.69 | 21.69 |
+| **`DroneFrame`** | 1 | `124.43 × 124.43 × 29.00 mm`, `17.495 cm³` | PLA (`1.24 g/cm³`) | 21.69 | 21.69 |
 | **Brushed Coreless Motors** | 4 | `8520` (`8.5 × 20 mm`), `65.1 mm` spacing | Steel / Copper | 5.20 | 20.80 |
 | **Propellers (CW / CCW)** | 4 | `55 mm` 2-blade (`10.1 mm` tip clearance) | ABS / PC | 0.50 | 2.00 |
 | **Flight Controller** | 1 | `Seeed Studio XIAO ESP32-S3` | FR4 / IC | — | — |

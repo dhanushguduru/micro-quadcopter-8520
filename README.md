@@ -6,7 +6,7 @@
 [![FEM & CFD](https://img.shields.io/badge/CAE-CalculiX%20%7C%20OpenFOAM-green.svg)](docs/ANALYSIS.md)
 [![CI](https://github.com/dhanushguduru/micro-quadcopter-8520/actions/workflows/ci.yml/badge.svg)](https://github.com/dhanushguduru/micro-quadcopter-8520/actions/workflows/ci.yml)
 
-Open-source **74.9 g** brushed micro quadcopter (`8520` motors, `55 mm` 2-blade propellers, `XIAO ESP32-S3` + `MPU6050` flight stack) featuring a weight-optimized PLA ducted frame (`DroneFrame_Optimized`), full **CalculiX FEM** and **OpenFOAM CFD** validation, and a live **MuJoCo Studio** flight simulation.
+Open-source **74.9 g** brushed micro quadcopter (`8520` motors, `55 mm` 2-blade propellers, `XIAO ESP32-S3` + `MPU6050` flight stack) featuring a lightweight PLA ducted frame (`DroneFrame`), full **CalculiX FEM** and **OpenFOAM CFD** validation, and a live **MuJoCo Studio** flight simulation.
 
 ![MuJoCo Flight Keyframes](simulation/mujoco/flight_keyframes.png)
 
@@ -37,7 +37,7 @@ Open-source **74.9 g** brushed micro quadcopter (`8520` motors, `55 mm` 2-blade 
 ## Highlights
 
 - **CAD & Assembly**: Full parametric **Fusion 360** assembly (`11` as-built rigid/revolute joints, PLA material) and **FreeCAD** B-Rep exports (`STEP`, `STL`, `3MF`, `F3D`, `FCStd`).
-- **Frame Optimization (`25.05 g → 21.69 g` solid PLA)**:
+- **Frame Design (`21.69 g` solid PLA)**:
   - `6 × 11 mm` prop-guard lightening windows per duct
   - `3.0 mm` top-deck holes for M2 silicone IMU vibration-damping grommets
   - `0.8 mm` vertical clamping slits on the `8520` motor pods
@@ -54,11 +54,11 @@ Open-source **74.9 g** brushed micro quadcopter (`8520` motors, `55 mm` 2-blade 
 ```text
 ├── .github/workflows/ci.yml                  # Automated MuJoCo model & plugin compilation CI
 ├── cad/
-│   ├── fusion360/droneframe_optimized_assy.f3d
-│   ├── freecad/Drone_Optimized.FCStd
-│   ├── step/                                 # DroneFrame_Optimized.step & droneframe_optimized_assy.step
+│   ├── fusion360/droneframe_assy.f3d
+│   ├── freecad/DroneFrame.FCStd
+│   ├── step/                                 # DroneFrame.step & droneframe_assy.step
 │   ├── stl/                                  # 3D-printable frame & assembly component STLs
-│   └── 3mf/DroneFrame_Optimized.3mf
+│   └── 3mf/DroneFrame.3mf
 ├── docs/
 │   ├── ANALYSIS.md                           # Full FEM & CFD methodology and results
 │   ├── BOM.md                                # Bill of materials & 74.93 g mass budget
