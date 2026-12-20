@@ -1,5 +1,5 @@
 <mujoco model="micro_quadcopter_8520">
-  <compiler angle="radian" meshdir="C:\Users\dhanu\.gemini\antigravity\scratch\drone_mujoco\meshes"/>
+  <compiler angle="radian" meshdir="meshes"/>
 
   <option integrator="RK4"/>
 
