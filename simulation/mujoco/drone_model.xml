@@ -13,10 +13,10 @@
     <texture type="2d" colorspace="auto" name="grid_tex" builtin="checker" mark="edge" rgb1="0.18 0.22 0.28" rgb2="0.12 0.15 0.2" markrgb="0.4 0.45 0.5" width="512" height="512"/>
     <material name="floor_mat" texture="grid_tex" texrepeat="10 10" texuniform="true" reflectance="0.15"/>
     <mesh name="drone_frame" content_type="model/stl" file="drone_frame.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="fc_pcb" content_type="model/stl" file="fc_pcb.stl" scale="0.001 0.001 0.001"/>
     <mesh name="fusion_battery" content_type="model/stl" file="fusion_battery.stl" scale="0.001 0.001 0.001"/>
     <mesh name="fusion_wiring" content_type="model/stl" file="fusion_wiring.stl" scale="0.001 0.001 0.001"/>
     <mesh name="motors" content_type="model/stl" file="motors.stl" scale="0.001 0.001 0.001"/>
-    <mesh name="electronics" content_type="model/stl" file="electronics.stl" scale="0.001 0.001 0.001"/>
     <mesh name="prop_ccw_tr" content_type="model/stl" file="prop_ccw_tr.stl" scale="0.001 0.001 0.001"/>
     <mesh name="prop_cw_tl" content_type="model/stl" file="prop_cw_tl.stl" scale="0.001 0.001 0.001"/>
     <mesh name="prop_ccw_bl" content_type="model/stl" file="prop_ccw_bl.stl" scale="0.001 0.001 0.001"/>
@@ -37,12 +37,12 @@
       <geom name="battery_vis" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" rgba="0.15 0.38 0.85 1" mass="0.014" mesh="fusion_battery"/>
       <geom name="wiring_vis" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" rgba="0.85 0.2 0.2 1" mass="0.00244" mesh="fusion_wiring"/>
       <geom name="motors_vis" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" rgba="0.78 0.8 0.84 1" mass="0.0208" mesh="motors"/>
-      <geom name="electronics_vis" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" rgba="0.12 0.5 0.26 1" mass="0.014" mesh="electronics"/>
+      <geom name="electronics_vis" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" rgba="0.12 0.5 0.26 1" mass="0.014" mesh="fc_pcb"/>
       <geom name="col_pod_fr" size="0.00625 0.009" pos="0.03255 -0.03255 0.009" type="cylinder" friction="0.8 0.01 0.001" rgba="0.5 0.5 0.5 0" mass="0"/>
       <geom name="col_pod_fl" size="0.00625 0.009" pos="0.03255 0.03255 0.009" type="cylinder" friction="0.8 0.01 0.001" rgba="0.5 0.5 0.5 0" mass="0"/>
       <geom name="col_pod_rl" size="0.00625 0.009" pos="-0.03255 0.03255 0.009" type="cylinder" friction="0.8 0.01 0.001" rgba="0.5 0.5 0.5 0" mass="0"/>
       <geom name="col_pod_rr" size="0.00625 0.009" pos="-0.03255 -0.03255 0.009" type="cylinder" friction="0.8 0.01 0.001" rgba="0.5 0.5 0.5 0" mass="0"/>
-      <site name="imu_site" size="0.003" pos="0.007 -0.001 0.024" rgba="1 0 0 0.8"/>
+      <site name="imu_site" size="0.003" pos="0.008 -0.016 0.034" rgba="1 0 0 0.8"/>
       <site name="thrust_fr" size="0.004" pos="0.03255 -0.03255 0.02459" rgba="0 1 1 0.4"/>
       <site name="thrust_fl" size="0.004" pos="0.03255 0.03255 0.02459" rgba="0 1 1 0.4"/>
       <site name="thrust_rl" size="0.004" pos="-0.03255 0.03255 0.02459" rgba="0 1 1 0.4"/>

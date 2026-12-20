@@ -2,8 +2,8 @@
 
 Uses:
 - Fusion 360 PLA assembly (`droneframe_assy`):
-  drone_frame.stl (17.495 cm^3 = 21.69 g PLA), fusion_battery.stl, fusion_wiring.stl
-- FreeCAD component meshes: motors.stl, electronics.stl, 4x prop_*.stl
+  drone_frame.stl (17.495 cm^3 = 21.69 g PLA), fc_pcb.stl (KiCad esp32s3_brushed_drone on top deck z=29mm), fusion_battery.stl, fusion_wiring.stl
+- FreeCAD component meshes: motors.stl, 4x prop_*.stl
 - OpenFOAM CFD parameters: CdA = 0.00289 m^2, 4.3% hover downwash loss
 """
 
@@ -109,10 +109,10 @@ class SimPlugin(plugin.SimPlugin):
 
         for fname in [
             "drone_frame.stl",
+            "fc_pcb.stl",
             "fusion_battery.stl",
             "fusion_wiring.stl",
             "motors.stl",
-            "electronics.stl",
             "prop_ccw_tr.stl",
             "prop_cw_tl.stl",
             "prop_ccw_bl.stl",
@@ -148,12 +148,12 @@ class SimPlugin(plugin.SimPlugin):
         drone = spec.worldbody.add_body(name="drone_base", pos=start_pos or [0.0, 0.0, 0.001])
         drone.add_freejoint(name="root_free")
 
-        # Visual meshes (Fusion 360 PLA DroneFrame + battery + wiring + FreeCAD motors & electronics)
+        # Visual meshes (Fusion 360 PLA DroneFrame + KiCad FC_PCB_ESP32S3 + battery + wiring + motors)
         drone.add_geom(name="frame_vis", type=mujoco.mjtGeom.mjGEOM_MESH, meshname="drone_frame", rgba=[0.18, 0.20, 0.25, 1.0], contype=0, conaffinity=0, mass=0.02169)
         drone.add_geom(name="battery_vis", type=mujoco.mjtGeom.mjGEOM_MESH, meshname="fusion_battery", rgba=[0.15, 0.38, 0.85, 1.0], contype=0, conaffinity=0, mass=0.01400)
         drone.add_geom(name="wiring_vis", type=mujoco.mjtGeom.mjGEOM_MESH, meshname="fusion_wiring", rgba=[0.85, 0.20, 0.20, 1.0], contype=0, conaffinity=0, mass=0.00244)
         drone.add_geom(name="motors_vis", type=mujoco.mjtGeom.mjGEOM_MESH, meshname="motors", rgba=[0.78, 0.80, 0.84, 1.0], contype=0, conaffinity=0, mass=0.02080)
-        drone.add_geom(name="electronics_vis", type=mujoco.mjtGeom.mjGEOM_MESH, meshname="electronics", rgba=[0.12, 0.50, 0.26, 1.0], contype=0, conaffinity=0, mass=0.01400)
+        drone.add_geom(name="electronics_vis", type=mujoco.mjtGeom.mjGEOM_MESH, meshname="fc_pcb", rgba=[0.12, 0.50, 0.26, 1.0], contype=0, conaffinity=0, mass=0.01400)
 
         for m in MOTORS:
             drone.add_geom(
@@ -168,7 +168,7 @@ class SimPlugin(plugin.SimPlugin):
                 friction=[0.8, 0.01, 0.001],
             )
 
-        drone.add_site(name="imu_site", pos=[0.007, -0.001, 0.024], size=[0.003, 0.003, 0.003], rgba=[1, 0, 0, 0.8])
+        drone.add_site(name="imu_site", pos=[0.008, -0.016, 0.034], size=[0.003, 0.003, 0.003], rgba=[1, 0, 0, 0.8])
 
         for m in MOTORS:
             px, py, pz = m["pos"]

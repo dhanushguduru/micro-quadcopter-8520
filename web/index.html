@@ -123,8 +123,8 @@
     mujoco.FS.mkdir('/working/meshes');
 
     const meshFiles = [
-      'drone_frame.stl', 'fusion_battery.stl', 'fusion_wiring.stl',
-      'motors.stl', 'electronics.stl',
+      'drone_frame.stl', 'fc_pcb.stl', 'fusion_battery.stl', 'fusion_wiring.stl',
+      'motors.stl',
       'prop_ccw_tr.stl', 'prop_cw_tl.stl', 'prop_ccw_bl.stl', 'prop_cw_br.stl'
     ];
     const xmlText = await (await fetch('./simulation/mujoco/drone_model.xml')).text();
@@ -160,7 +160,7 @@
     addPart('fusion_battery.stl', 0x2563eb);
     addPart('fusion_wiring.stl', 0xdc2626);
     addPart('motors.stl', 0xcbd5e1);
-    addPart('electronics.stl', 0x16a34a);
+    addPart('fc_pcb.stl', 0x16a34a);
 
     const propConfigs = [
       { file: 'prop_cw_br.stl',  pos: [ 0.03255, -0.03255, 0.02459], dir: -1 },
