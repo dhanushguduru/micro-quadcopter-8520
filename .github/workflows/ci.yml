@@ -1,0 +1,24 @@
+name: MuJoCo Model & Simulation CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  verify-mujoco:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Validate MJCF & SimPlugin compilation
+        run: |
+          python -c "import mujoco; m = mujoco.MjModel.from_xml_path('simulation/mujoco/drone_model.xml'); print('XML compiled OK, bodies:', m.nbody)"
+          python -c "import sys; sys.path.insert(0, 'simulation/mujoco'); import sim_plugin; s = sim_plugin.SimPlugin().build_spec(); m = s.compile(); print('SimPlugin compiled OK, mass_g:', round(sum(m.body_mass)*1000, 2))"
