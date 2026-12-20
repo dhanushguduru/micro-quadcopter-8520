@@ -17,12 +17,19 @@ inline constexpr gpio_num_t kI2cSclPin = GPIO_NUM_6;   // D5
 inline constexpr uint32_t kI2cFreqHz = 400'000;
 inline constexpr uint8_t kMpu6050Addr = 0x68;
 
-// 4-Channel Brushed MOSFET Driver PWM pins (X-quad layout)
-// FR: +X,-Y (CW), FL: +X,+Y (CCW), RL: -X,+Y (CW), RR: -X,-Y (CCW)
-inline constexpr gpio_num_t kMotorPinFR = GPIO_NUM_1;   // D0
-inline constexpr gpio_num_t kMotorPinFL = GPIO_NUM_2;   // D1
-inline constexpr gpio_num_t kMotorPinRL = GPIO_NUM_3;   // D2
-inline constexpr gpio_num_t kMotorPinRR = GPIO_NUM_4;   // D3
+// 4-Channel Brushed MOSFET Driver PWM pins (matched to esp32s3_brushed_drone.kicad_pcb)
+// FR (M1, +X,-Y, CW) -> J2:6 (D10 / GPIO9)
+// FL (M4, +X,+Y, CCW) -> J1:1 (D0  / GPIO1)
+// RL (M3, -X,+Y, CW) -> J1:2 (D1  / GPIO2)
+// RR (M2, -X,-Y, CCW) -> J2:5 (D9  / GPIO8)
+inline constexpr gpio_num_t kMotorPinFR = GPIO_NUM_9;   // D10 (PWM_M1)
+inline constexpr gpio_num_t kMotorPinFL = GPIO_NUM_1;   // D0  (PWM_M4)
+inline constexpr gpio_num_t kMotorPinRL = GPIO_NUM_2;   // D1  (PWM_M3)
+inline constexpr gpio_num_t kMotorPinRR = GPIO_NUM_8;   // D9  (PWM_M2)
+
+// Battery ADC & Status LEDs (from esp32s3_brushed_drone.kicad_pcb)
+inline constexpr gpio_num_t kVbatAdcPin = GPIO_NUM_4;   // D3 (VBAT_ADC)
+inline constexpr gpio_num_t kStatusLedPin = GPIO_NUM_7; // D8 (STATUS_LED)
 
 inline constexpr uint32_t kPwmFreqHz = 20'000;          // 20 kHz silent brushed PWM
 inline constexpr ledc_timer_bit_t kPwmResolution = LEDC_TIMER_10_BIT;
