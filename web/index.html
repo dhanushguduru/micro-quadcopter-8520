@@ -217,7 +217,7 @@
       data.xfrc_applied[6] = fxDrag; data.xfrc_applied[7] = fyDrag; data.xfrc_applied[8] = fzDrag;
 
       if (mode === 'drop_recovery' && t < 0.40) {
-        for (let i = 0; i < 4; i++) data.ctrl[i] = 0;
+        for (let i = 0; i < 8; i++) data.ctrl[i] = 0;
         mujoco.mj_step(model, data);
         return { px, py, pz, spd: Math.hypot(vx, vy, vz), roll, pitch, yaw, dragMn: Math.hypot(fxDrag, fyDrag, fzDrag) * 1000, thr: [0,0,0,0] };
       }
@@ -255,8 +255,8 @@
       ];
       const thr = raw.map(u => Math.max(0, Math.min(MAX_THR, u)));
       for (let i = 0; i < 4; i++) {
-        data.ctrl[i] = thr[i] * DW_EFF;
-        data.ctrl[4 + i] = propMeshes[i].dir * (10 + 50 * thr[i]);
+        data.ctrl[2 * i] = thr[i] * DW_EFF;
+        data.ctrl[2 * i + 1] = propMeshes[i].dir * (10 + 50 * thr[i]);
       }
       mujoco.mj_step(model, data);
       return { px, py, pz, spd: Math.hypot(vx, vy, vz), roll, pitch, yaw, dragMn: Math.hypot(fxDrag, fyDrag, fzDrag) * 1000, thr };
