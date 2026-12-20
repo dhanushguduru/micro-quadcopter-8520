@@ -15,6 +15,10 @@
 - **Strength**: Peak stress (`0.0084 MPa` at 10G) is `< 0.02%` of PLA's yield strength, providing ample margin for 3D-printed Z-layer anisotropy and weight-saving cutouts.
 - **Vibration**: Modes 1–8 (`~618–641 Hz`) fall within the 2P blade-pass band (`500–1000 Hz` at `15,000–30,000 RPM`). Use M2 silicone grommets on the `3.0 mm` top-deck holes and a gyro low-pass/notch filter around `615–645 Hz`.
 
+| Static Thrust (von Mises) | 10G Landing Impact (von Mises) | Modal Mode 1 (`617.54 Hz`) |
+| :---: | :---: | :---: |
+| ![FEM Static Thrust](../media/freecad_fem_thrust.png) | ![FEM 10G Impact](../media/freecad_fem_impact.png) | ![FEM Modal Mode 1](../media/freecad_fem_modal1.png) |
+
 ---
 
 ## 2. Computational Fluid Dynamics (OpenFOAM `simpleFoam`)
